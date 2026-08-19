@@ -95,7 +95,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 
 .postcode-group { display: flex; gap: 8px; }
-.postcode-group input { text-transform: uppercase; }
+/* Scoped to #postcode only. The same .postcode-group wrapper is reused by
+   the token and Gist ID fields, and those are case-sensitive — uppercasing
+   them on screen makes a correct value look wrong. */
+#postcode { text-transform: uppercase; }
 
 .btn {
   border: 1px solid var(--line);

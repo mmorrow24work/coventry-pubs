@@ -13,3 +13,6 @@ scripts/overpass-raw.json
 *.log
 .DS_Store
 .env
+
+# Test screenshots
+scripts/*.png

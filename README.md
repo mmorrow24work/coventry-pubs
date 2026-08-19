@@ -1,12 +1,34 @@
 # Coventry Pubs
 
-A pub guide for Coventry: 48 real pubs, public star ratings, your own private
-ratings and visit notes, and sorting by popularity, distance from your
-postcode, or when you last went.
+A pub guide for Coventry: 48 real pubs, star ratings, your own private ratings
+and visit notes, and sorting by popularity, distance from your postcode, or
+when you last went.
 
 Built as a teaching project — every file is commented to explain *why* it's
 written that way, not just what it does. Read it in the order below and it
 doubles as a walkthrough of how a small full-stack app fits together.
+
+**→ [GITHUB.md](GITHUB.md) has the step-by-step for pushing this to GitHub,
+publishing it free on GitHub Pages, and setting up Gist sync.**
+
+---
+
+## Two versions, one repo
+
+| | Node version | Static version |
+|---|---|---|
+| **Folders** | `server/` + `public/` | `docs/` |
+| **Run with** | `npm start` | open `docs/index.html`, or GitHub Pages |
+| **Data in** | SQLite (`data/pubs.db`) | your browser + a GitHub Gist |
+| **Needs a server** | yes | no |
+
+They render the same screen from the same pub list. What differs is where the
+data lives and who does the work — the Node version filters and sorts in SQL
+on the server, the static version does it in JavaScript in the browser.
+
+Comparing `public/app.js` against `docs/app.js` is the most useful thing in
+this repo: the rendering is nearly identical, and only the data layer changed.
+That's what a clean frontend/backend boundary buys you.
 
 ---
 
@@ -23,12 +45,19 @@ npm start       # http://localhost:3000
 Other commands:
 
 ```bash
-npm run dev     # same, but restarts when you edit a file
-npm run reset   # wipe the database and start over
-npm test        # end-to-end browser tests (server must be running)
+npm run dev           # same, but restarts when you edit a file
+npm run reset         # wipe the database and start over
+npm test              # end-to-end tests for the Node version (server must be running)
+
+npm run build:static  # regenerate docs/pubs-data.js from data/pubs.json
+npm run test:static   # end-to-end tests for the GitHub Pages version
 ```
 
-`npm test` needs Playwright's browser the first time: `npx playwright install chromium`.
+Both test commands need Playwright's browser the first time:
+`npx playwright install chromium`.
+
+For the static version you don't need any of this — open `docs/index.html`
+in a browser, or serve the folder with `npx serve docs`.
 
 ---
 
@@ -46,12 +75,21 @@ server/          the backend — runs in Node
   geocode.js       postcodes -> coordinates, distance maths
   seed.js          fills an empty database
 
+docs/            the static version — this is what GitHub Pages serves
+  index.html       same screen, plus a sync panel
+  app.js           the API's job, done in the browser
+  store.js         localStorage + GitHub Gist sync
+  pubs-data.js     GENERATED — don't edit, run npm run build:static
+  styles.css
+
 data/
   pubs.json        the source pub list (committed)
   pubs.db          the live database (generated, gitignored)
 
 scripts/
-  browser-test.js  end-to-end tests
+  browser-test.js  end-to-end tests for the Node version
+  static-test.js   end-to-end tests for the static version
+  build-static.js  generates docs/pubs-data.js
 ```
 
 There are two programs here, not one. The **backend** owns the data and
@@ -137,7 +175,7 @@ throw the database away makes you much braver about changing the schema.
 
 ---
 
-## Three bugs the tests caught
+## Four bugs the tests caught
 
 Worth reading, because they're all mistakes that *look* like passing tests.
 
@@ -156,6 +194,12 @@ which also exercises the share URLs.
 `<input>` with `opacity: 0` so the label can be styled. Playwright refused to
 click it — correctly, because a user can't either. The fix was to click the
 label. Tests that reach for hidden elements pass while the UI is broken.
+
+**4. The failing test was the test's fault.** The Gist merge test failed with
+a review missing. The app was fine — the fake GitHub API in `static-test.js`
+had no `PATCH` branch, so the second browser's write was accepted and thrown
+away by the mock. When a test goes red, check the harness before you start
+changing working code.
 
 ---
 

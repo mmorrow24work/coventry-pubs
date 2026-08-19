@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coventry Pubs</title>
+  <meta name="description" content="Pubs in Coventry — ratings, facilities, and sorting by popularity, distance or when you last went.">
+
+  <!-- Open Graph tags are what Facebook and WhatsApp read to build the
+       preview card when someone shares a link. Without them your share
+       looks like a bare URL. -->
+  <meta property="og:title" content="Coventry Pubs">
+  <meta property="og:description" content="48 Coventry pubs — ratings, gardens, food, parking, and how far they are from you.">
+  <meta property="og:type" content="website">
+
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🍺</text></svg>">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🍺</span>
+        <div>
+          <h1>Coventry Pubs</h1>
+          <p class="tagline" id="tagline">Loading…</p>
+        </div>
+      </div>
+      <button type="button" id="open-sync" class="btn sync-btn">
+        <span id="sync-dot" class="sync-dot" aria-hidden="true"></span>
+        <span id="sync-label">Sync</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section class="controls" aria-label="Search and filter">
+      <div class="control-row">
+        <div class="field grow">
+          <label for="search">Search</label>
+          <input type="search" id="search" placeholder="Pub name, street or area…" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="postcode">Your postcode</label>
+          <div class="postcode-group">
+            <input type="text" id="postcode" placeholder="CV1 5RF" autocomplete="postal-code" maxlength="9">
+            <button type="button" id="postcode-go" class="btn btn-primary">Use</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sort">Sort by</label>
+          <select id="sort">
+            <option value="popularity">Most popular</option>
+            <option value="distance">Nearest to me</option>
+            <option value="visited">Recently visited</option>
+            <option value="my_rating">My rating</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-row filters" role="group" aria-label="Filters">
+        <label class="chip"><input type="checkbox" data-filter="food"><span>🍽️ Food</span></label>
+        <label class="chip"><input type="checkbox" data-filter="garden"><span>🌳 Garden</span></label>
+        <label class="chip"><input type="checkbox" data-filter="parking"><span>🅿️ Free parking</span></label>
+        <label class="chip"><input type="checkbox" data-filter="ale"><span>🛢️ Real ale</span></label>
+        <label class="chip"><input type="checkbox" data-filter="dogs"><span>🐕 Dog friendly</span></label>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <label class="chip"><input type="radio" name="visited" value="" checked><span>All</span></label>
+        <label class="chip"><input type="radio" name="visited" value="only"><span>✓ Been</span></label>
+        <label class="chip"><input type="radio" name="visited" value="not"><span>To try</span></label>
+        <button type="button" id="clear" class="btn btn-quiet">Clear</button>
+      </div>
+
+      <p class="origin-note" id="origin-note" hidden></p>
+    </section>
+
+    <p class="result-count" id="result-count" aria-live="polite"></p>
+    <div id="list" class="pub-list"></div>
+    <p class="empty" id="empty" hidden>No pubs match those filters. Try clearing a few.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        Pub list from the
+        <a href="https://coventry.camra.org.uk/pubguide" target="_blank" rel="noopener">Coventry &amp; District CAMRA pub guide</a>
+        and local press. Postcodes via
+        <a href="https://postcodes.io" target="_blank" rel="noopener">postcodes.io</a>.
+      </p>
+      <p>Your ratings are stored in this browser. Use <strong>Sync</strong> to copy them to a private GitHub Gist and pick them up elsewhere.</p>
+    </div>
+  </footer>
+
+  <!-- ---------------- Pub detail ---------------- -->
+  <dialog id="detail" class="detail">
+    <div class="detail-inner">
+      <button type="button" class="detail-close" id="detail-close" aria-label="Close">&times;</button>
+      <div id="detail-body"></div>
+    </div>
+  </dialog>
+
+  <!-- ---------------- Sync settings ---------------- -->
+  <dialog id="sync" class="detail">
+    <div class="detail-inner">
+      <button type="button" class="detail-close" id="sync-close" aria-label="Close">&times;</button>
+
+      <h2>Sync across browsers</h2>
+      <p class="where">
+        Your ratings live in this browser only. Connect a private GitHub Gist and
+        they'll follow you to any other browser or device.
+      </p>
+
+      <div id="sync-status" class="sync-status"></div>
+
+      <h3>1. GitHub token</h3>
+      <p class="hint">
+        Create one at
+        <a href="https://github.com/settings/tokens/new?scopes=gist&description=Coventry%20Pubs" target="_blank" rel="noopener">github.com/settings/tokens</a>
+        with the <code>gist</code> scope ticked and <strong>nothing else</strong>.
+        It's stored in this browser only and is sent only to api.github.com.
+      </p>
+      <div class="postcode-group">
+        <input type="password" id="token-input" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false">
+        <button type="button" id="token-save" class="btn btn-primary">Save</button>
+      </div>
+      <p class="hint" id="token-who"></p>
+
+      <h3>2. Your Gist</h3>
+      <div class="postcode-group">
+        <input type="text" id="gist-input" placeholder="Gist ID (or create a new one)" autocomplete="off" spellcheck="false">
+        <button type="button" id="gist-save" class="btn">Use</button>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="gist-create" class="btn">Create a new Gist</button>
+        <a href="#" id="gist-open" class="btn btn-quiet" target="_blank" rel="noopener" hidden>View on GitHub</a>
+      </div>
+
+      <h3>3. Sync</h3>
+      <div class="form-actions">
+        <button type="button" id="sync-push" class="btn btn-primary">↑ Save to Gist</button>
+        <button type="button" id="sync-merge" class="btn">⇅ Merge</button>
+        <button type="button" id="sync-pull" class="btn">↓ Replace from Gist</button>
+      </div>
+      <p class="hint">
+        <strong>Merge</strong> is the safe one — it combines both sides, keeping the newer
+        rating for each pub. <strong>Replace</strong> throws away what's in this browser.
+      </p>
+
+      <p class="err" id="sync-error" hidden></p>
+
+      <h3>Danger zone</h3>
+      <div class="form-actions">
+        <button type="button" id="wipe" class="btn btn-quiet">Erase my local data</button>
+        <button type="button" id="forget-token" class="btn btn-quiet">Forget token</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="pubs-data.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
