@@ -1,0 +1,30 @@
+{
+  "name": "coventry-pubs",
+  "version": "1.0.0",
+  "description": "Pubs in Coventry — public ratings, personal ratings, and sorting by popularity, proximity or when you last went.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node server/seed.js",
+    "reset": "node server/seed.js --reset",
+    "test": "node scripts/browser-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "coventry",
+    "pubs",
+    "express",
+    "sqlite"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}

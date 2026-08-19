@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coventry Pubs</title>
+  <meta name="description" content="Pubs in Coventry — public ratings, your own ratings, and sorting by popularity, distance or when you last went.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🍺</text></svg>">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🍺</span>
+        <div>
+          <h1>Coventry Pubs</h1>
+          <p class="tagline" id="tagline">Loading…</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ---------------- Controls ---------------- -->
+    <section class="controls" aria-label="Search and filter">
+
+      <div class="control-row">
+        <div class="field grow">
+          <label for="search">Search</label>
+          <input type="search" id="search" placeholder="Pub name, street or area…" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label for="postcode">Your postcode</label>
+          <div class="postcode-group">
+            <input type="text" id="postcode" placeholder="CV1 5RF" autocomplete="postal-code" maxlength="9">
+            <button type="button" id="postcode-go" class="btn btn-primary">Use</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="sort">Sort by</label>
+          <select id="sort">
+            <option value="popularity">Most popular</option>
+            <option value="distance">Nearest to me</option>
+            <option value="visited">Recently visited</option>
+            <option value="my_rating">My rating</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-row filters" role="group" aria-label="Filters">
+        <label class="chip"><input type="checkbox" data-filter="food"><span>🍽️ Food</span></label>
+        <label class="chip"><input type="checkbox" data-filter="garden"><span>🌳 Garden</span></label>
+        <label class="chip"><input type="checkbox" data-filter="parking"><span>🅿️ Free parking</span></label>
+        <label class="chip"><input type="checkbox" data-filter="ale"><span>🛢️ Real ale</span></label>
+        <label class="chip"><input type="checkbox" data-filter="dogs"><span>🐕 Dog friendly</span></label>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <label class="chip"><input type="radio" name="visited" value="" checked><span>All</span></label>
+        <label class="chip"><input type="radio" name="visited" value="only"><span>✓ Been</span></label>
+        <label class="chip"><input type="radio" name="visited" value="not"><span>To try</span></label>
+        <button type="button" id="clear" class="btn btn-quiet">Clear</button>
+      </div>
+
+      <p class="origin-note" id="origin-note" hidden></p>
+    </section>
+
+    <!-- ---------------- Results ---------------- -->
+    <p class="result-count" id="result-count" aria-live="polite"></p>
+    <div id="list" class="pub-list"></div>
+    <p class="empty" id="empty" hidden>No pubs match those filters. Try clearing a few.</p>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        Pub list compiled from the
+        <a href="https://coventry.camra.org.uk/pubguide" target="_blank" rel="noopener">Coventry &amp; District CAMRA pub guide</a>
+        and local press. Postcodes resolved via
+        <a href="https://postcodes.io" target="_blank" rel="noopener">postcodes.io</a>.
+      </p>
+      <p>Facilities are community-maintained — if something's wrong, correct it on the pub card.</p>
+    </div>
+  </footer>
+
+  <!-- ---------------- Pub detail dialog ---------------- -->
+  <dialog id="detail" class="detail">
+    <div class="detail-inner">
+      <button type="button" class="detail-close" id="detail-close" aria-label="Close">&times;</button>
+      <div id="detail-body"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
