@@ -158,6 +158,127 @@ git add -A && git commit -m "Add new pubs" && git push
 
 ---
 
+## 2b. Put it on your own domain (Cloudflare)
+
+Optional, but it's a nicer URL and it takes about ten minutes.
+
+### The error you'll hit first
+
+> Content for CNAME record is invalid.
+
+Cloudflare is rejecting the **target**, not the name. A CNAME's target is a
+*hostname* and nothing else. No `https://`, no path, no trailing slash — those
+are parts of a URL, and DNS has no concept of a URL. DNS answers exactly one
+question: "what does this name resolve to?" Paths are the web server's
+business, and the web server hasn't been reached yet at that point.
+
+| | |
+|---|---|
+| ❌ What you entered | `https://mmorrow24work.github.io/coventry-pubs/` |
+| ✅ What it wants | `mmorrow24work.github.io` |
+
+Note the repo name is gone too. The target is your GitHub *user* subdomain —
+never `user.github.io/repo`. GitHub works out which repo to serve from the
+`Host` header the browser sends, which is why the next step matters.
+
+### The record
+
+In the Cloudflare dashboard, **DNS** → **Records** → **Add record**:
+
+| Field | Value |
+|---|---|
+| Type | `CNAME` |
+| Name | `coventry-pubs` |
+| Target | `mmorrow24work.github.io` |
+| Proxy status | **DNS only** (grey cloud) |
+| TTL | Auto |
+
+Name is just the subdomain label — Cloudflare appends `coldwire.uk` for you.
+Typing the full `coventry-pubs.coldwire.uk` also works; it won't double it up.
+
+**Leave the proxy off for now.** With the orange cloud on, requests hit
+Cloudflare instead of GitHub, and GitHub can't complete the Let's Encrypt
+challenge it uses to issue your certificate. Turn it on later if you want
+Cloudflare's caching — after the cert exists.
+
+### Tell GitHub about the domain
+
+DNS now points at GitHub, but GitHub is hosting a lot of sites and needs to
+know this name is yours. Two ways, and you only need one:
+
+**Already done for you:** there's a `docs/CNAME` file in this repo containing
+`coventry-pubs.coldwire.uk`. Push it and GitHub picks it up. If you want a
+different domain, edit that file.
+
+**Or via the website:** repo → **Settings** → **Pages** → **Custom domain**,
+type `coventry-pubs.coldwire.uk`, **Save**. GitHub then writes that same file
+for you.
+
+The file has to sit in the root of your *publishing source*. This repo
+publishes from `/docs`, so it's `docs/CNAME`, not `CNAME` at the top level.
+Putting it in the wrong place is a common and quite baffling failure.
+
+### The path disappears — this surprises people
+
+Once the custom domain is live, your site is served at the **root** of that
+subdomain:
+
+```
+https://coventry-pubs.coldwire.uk/          ← your site
+https://coventry-pubs.coldwire.uk/coventry-pubs/   ← 404
+```
+
+The `/coventry-pubs/` path only existed to separate your repos from each
+other on the shared `mmorrow24work.github.io` domain. Your subdomain serves
+one site, so there's nothing to separate. The old URL 301-redirects to the
+new one, so links you've already shared keep working.
+
+No code changes needed — every asset path in `docs/index.html` is relative
+(`styles.css`, not `/styles.css`), so the app works at either depth. That
+wasn't luck; absolute paths are exactly what breaks when a site moves.
+
+### Set the SSL mode, or you'll get a redirect loop
+
+Cloudflare → **SSL/TLS** → **Overview** → set encryption mode to **Full**.
+
+If it's on **Flexible**, Cloudflare talks to GitHub over plain HTTP. GitHub
+sees an insecure request and redirects to HTTPS. That lands back at
+Cloudflare, which strips it to HTTP again, and round it goes until the
+browser gives up with `ERR_TOO_MANY_REDIRECTS`. **Full** means Cloudflare
+talks to GitHub over HTTPS and everyone's happy.
+
+### Then wait, and tick the box
+
+Back in **Settings** → **Pages**, you'll see "DNS check in progress". Give it
+a few minutes — occasionally up to an hour. When the certificate has been
+issued, the **Enforce HTTPS** checkbox becomes available. Tick it.
+
+Check it from a terminal rather than guessing:
+
+```bash
+dig +short coventry-pubs.coldwire.uk        # should show github.io addresses
+curl -sI https://coventry-pubs.coldwire.uk  # should be HTTP/2 200
+```
+
+### When it doesn't work
+
+| Symptom | Almost always |
+|---|---|
+| "Content for CNAME record is invalid" | A URL in the target field. Hostname only. |
+| "Domain does not resolve to the GitHub Pages server" | DNS hasn't propagated yet, or the proxy is on. Wait, or switch to DNS only. |
+| "Certificate not yet created" for over an hour | Remove the custom domain in Settings → Pages, save, re-add it. This re-triggers issuance. |
+| `ERR_TOO_MANY_REDIRECTS` | Cloudflare SSL mode is Flexible. Set it to Full. |
+| 404 at the domain root | The `CNAME` file isn't in `docs/`, or Pages isn't set to deploy from `/docs`. |
+| Site loads but unstyled | An absolute path (`/styles.css`) crept in somewhere. Make it relative. |
+| HTTPS never works, everything else fine | You have a CAA record on `coldwire.uk` that doesn't allow `letsencrypt.org`. Add one, or remove the CAA records. |
+
+One more: if you'd rather use the bare `coldwire.uk` instead of a subdomain,
+a CNAME won't do — the DNS standard doesn't allow one at a zone apex. You'd
+need A records pointing at GitHub's four Pages IPs, or Cloudflare's
+"CNAME flattening", which fakes it for you.
+
+---
+
 ## 3. Set up Gist sync
 
 Your ratings are saved in the browser you made them in. A Gist is a small
